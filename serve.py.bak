@@ -1,0 +1,72 @@
+from flask import Flask, jsonify, request
+
+app = Flask(__name__)
+
+connector_nonce_map = {}
+connector_userid_map = {}
+
+# Handler for /helloworld
+@app.route('/ping', methods=['GET'])
+def hello_world_handler():
+    """
+    handles GET requests for /ping
+    """
+    print("hello_world_handler")
+    return jsonify({
+        'path': '/helloworld',
+        'message': 'Hello, World!'
+    })
+
+# Handler for /set_user_nonce 
+@app.route('/setupConnector/<string:connector_id>', methods=['GET'])
+def set_nonce_handler(connector_id):
+    """
+    handles GET requests for /setupConnector/<connector_id>
+    """
+    print("set_nonce_handler")
+    nonce = request.args.get('nonce')
+    if not nonce:
+        return "use query parameter like ?nonce={...}"
+    user_id = request.args.get('user_id')
+    if not user_id:
+        return "use query parameter like ?user_id={...}"
+    connector_nonce_map[connector_id] = nonce
+    connector_userid_map[connector_id] = user_id
+    return f"connector {connector_id} is set up with nonce {nonce} and user_id {user_id}"
+
+@app.route('/validateUserId/<string:connector>', methods=['GET'])
+def validate_user_id_handler(connector):
+    """
+    handles GET requests for /validateUserId/<user_id>
+    """
+    consent_flow_state = request.args.get('consent_flow_state')
+    if not consent_flow_state:
+        return "use query parameter like ?consent_flow_state={...}"
+    
+    if connector not in connector_nonce_map:
+        return f"no nonce for connector {connector}, use /setupConnector/"
+    
+    if connector not in connector_userid_map:
+        return f"no user id for connector {connector}, use /setupConnector/"
+    
+    return jsonify({
+        "url": f"connectorcredentials.googleapis.com/v1/{connector}/credentials:finalize",
+        'post_body':{
+            "consent_flow_state": consent_flow_state,
+            "user_id": connector_userid_map[connector],
+            "nonce": connector_nonce_map[connector]
+        }
+    })
+
+# root path handler
+@app.route('/', methods=['GET'])
+def index_handler():
+    print('Handling request for /')
+    return jsonify({
+        'paths': ['/ping', '/setupConnector', '/validateUserId'],
+        'message': 'Welcome to the test server on internet'
+    })
+
+if __name__ == '__main__':
+    # run the app on 0.0.0.0
+    app.run(host='0.0.0.0', port=8080, debug=True)

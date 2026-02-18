@@ -1,0 +1,8 @@
+name = "service-on-internet"
+main = "worker.py"
+compatibility_date = "2024-04-01"
+compatibility_flags = ["python_workers"]
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "84abbb15bcc44e3eb3566ac1328eaa5c"
