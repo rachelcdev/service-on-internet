@@ -57,3 +57,22 @@ curl "https://service-on-internet.ruicao-mcp-test.workers.dev/validateUserId/tes
   }
 }
 ```
+
+### 4. Test Outbound API Call
+Verify that the service can make external API calls (POST to httpbin.org).
+
+```bash
+curl https://service-on-internet.ruicao-mcp-test.workers.dev/test-outbound
+```
+
+**Response:**
+```
+External API Success! Response from httpbin:
+{
+  "args": {}, 
+  "data": "{\"message\": \"Hello from Cloudflare Worker!\", \"target\": \"connectorcredentials.googleapis.com\"}", 
+  "files": {}, 
+  "form": {}, 
+  ...
+}
+```

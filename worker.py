@@ -1,4 +1,4 @@
-from js import Response
+from js import Response, fetch, JSON, Object
 import json
 from urllib.parse import urlparse, parse_qs
 
@@ -10,6 +10,42 @@ async def on_fetch(request, env):
         method = request.method
         
         if method == "GET":
+            if path == "/test-outbound":
+                # Demonstration of making an external API call
+                # We will POST some data to httpbin.org
+                payload = {
+                    "message": "Hello from Cloudflare Worker!",
+                    "target": "connectorcredentials.googleapis.com"
+                }
+                
+                # Create JS RequestInit object using a simpler approach if available, or just use a different test endpoint that accepts GET if POST is tricky.
+                # Actually, let's verify if Object.fromEntries(Object.entries({...})) work as expected.
+                # A simpler way to create a JS object from a Python dict in Pyodide is using `to_js` if available, or just `Object.fromEntries`.
+                
+                # Let's try a GET request first to rule out method issues.
+                # api_resp = await fetch("https://httpbin.org/get")
+                
+                # Create JS RequestInit object robustly using JSON.parse
+                opts_dict = {
+                    "method": "POST",
+                    "headers": {
+                        "Content-Type": "application/json"
+                    },
+                    "body": json.dumps(payload)
+                }
+                opts = JSON.parse(json.dumps(opts_dict))
+
+                # Using js.fetch to call external API
+                api_resp = await fetch("https://httpbin.org/post", opts)
+                
+                if not api_resp.ok:
+                    return Response.new(f"External API failed: {api_resp.status}", {"status": 502})
+                
+                # Get text/json from response
+                text_resp = await api_resp.text()
+                
+                return Response.new(f"External API Success! Response from httpbin:\n{text_resp}", {"headers": {"Content-Type": "application/json"}})
+
             if path == "/ping":
                 return Response.new(json.dumps({
                     "path": "/helloworld",
@@ -68,7 +104,7 @@ async def on_fetch(request, env):
 
             if path == "/" or path == "":
                  resp_data = {
-                    "paths": ["/ping", "/setupConnector", "/validateUserId"],
+                    "paths": ["/ping", "/setupConnector", "/validateUserId", "/test-outbound"],
                     "message": "Welcome to the test server on internet"
                 }
                  return Response.new(json.dumps(resp_data), {"headers": {"Content-Type": "application/json"}})
